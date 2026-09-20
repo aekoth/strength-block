@@ -494,7 +494,7 @@ var lastBy=saved.by||{};
 if(saved.week&&!lastBy.a)lastBy.a={week:saved.week,day:saved.day}; /* older saves */
 function lastFor(id){var l=lastBy[id]||{};var okDay=["squat","bench","dead","lbench","lsquat"].indexOf(l.day)>=0;return {week:(l.week>=1&&l.week<=8)?l.week:1,day:okDay?l.day:"squat"}}
 var state={tab:saved.tab||"workout",week:lastFor(who).week,day:lastFor(who).day,
-  meal:saved.meal==="rest"?"rest":"training",panel:firstRun,err:""};
+  meal:saved.meal==="rest"?"rest":"training",panel:firstRun};
 var done=store.get("sb8:done",{});
 var groc=store.get("sb8:groc",{});
 function saveState(){lastBy[who]={week:state.week,day:state.day};store.set("sb8:state",{tab:state.tab,meal:state.meal,by:lastBy})}
@@ -570,32 +570,12 @@ function renderWho(){
   var el=document.getElementById("panel");
   el.hidden=!state.panel;
   if(!state.panel)return;
-  var h='<h2>'+(firstRun?"Who is lifting on this phone?":"Lifter")+'</h2><p>This phone remembers your pick, so it opens to your numbers next time. Tap the other name any time to see their plan.</p><div class="lifters" role="group" aria-label="Lifter">';
+  var h='<h2>'+(firstRun?"Who is lifting on this phone?":"Lifter")+'</h2><p>This phone remembers your pick, so it opens to your numbers next time. Tap another name any time to see their plan.</p><div class="lifters" role="group" aria-label="Lifter">';
   LIFTER_IDS.forEach(function(id){var q=profiles[id];
     h+='<button data-who="'+id+'" aria-pressed="'+(who===id)+'"><span class="l-name">'+esc(q.name)+'</span><span class="l-sub">'+q.bw+' lb bodyweight</span><span class="l-sub">'+(hasMaxes(q)?q.bench+" / "+q.squat+" / "+q.dead:"Maxes not entered")+'</span></button>'});
-  h+='</div><div class="fields">'+
-    '<label class="wide">Name<input id="f-name" type="text" maxlength="20" value="'+esc(p.name)+'"></label>'+
-    '<label>Bodyweight, lb<input id="f-bw" type="number" inputmode="decimal" value="'+(p.bw||"")+'"></label>'+
-    '<label>Bench max, lb<input id="f-bench" type="number" inputmode="decimal" value="'+(p.bench||"")+'"></label>'+
-    '<label>Squat max, lb<input id="f-squat" type="number" inputmode="decimal" value="'+(p.squat||"")+'"></label>'+
-    '<label>Deadlift max, lb<input id="f-dead" type="number" inputmode="decimal" value="'+(p.dead||"")+'"></label></div>'+
-    (state.err?'<p class="err" role="alert">'+esc(state.err)+'</p>':'')+
-    '<button class="solid-btn" data-save="1">Save '+esc(p.name)+'\'s numbers</button>'+
-    '<p style="margin:10px 0 0">Every weight, plate breakdown and meal portion is worked out from these. Numbers are saved on this phone only, so each phone needs them entered once.</p>'+
-    '<p style="margin:6px 0 0">To change numbers for both phones, edit lifters.json on GitHub and raise rev by 1.</p>';
+  h+='</div><p style="margin:12px 0 0">Every weight, plate breakdown and meal portion is worked out from these numbers. They are the same on every phone. <strong style="color:var(--ink)">Ask Slade if you need to update maxes or bodyweight.</strong></p>';
   el.innerHTML=h;
 }
-function saveProfile(){
-  var v=function(id){return parseFloat(document.getElementById(id).value)};
-  var name=(document.getElementById("f-name").value||"").trim()||P().name;
-  var bw=v("f-bw"),b=v("f-bench"),s=v("f-squat"),d=v("f-dead");
-  if(!(bw>=80&&bw<=450)){state.err="Enter a bodyweight between 80 and 450 lb.";renderWho();return}
-  if(!(b>=45&&s>=45&&d>=45)){state.err="Enter all three maxes in lb. Each needs to be at least 45.";renderWho();return}
-  profiles[who]={name:name,bw:Math.round(bw),bench:Math.round(b),squat:Math.round(s),dead:Math.round(d),rev:P().rev||0};
-  store.set("sb8:profiles",profiles);store.set("sb8:who",who);
-  state.err="";state.panel=false;firstRun=false;renderAll();
-}
-
 /* ---------- workout ---------- */
 function renderWeeks(){
   var h="";
@@ -713,11 +693,11 @@ function renderGuide(){
     '<dt>Average under '+lo+' lb for 2 weeks</dt><dd>Add about 200 kcal daily: 1 extra cup of white rice, at meal 4 on training days and meal 2 on rest days.</dd>'+
     '<dt>Average over '+hi+' lb for 2 weeks</dt><dd>Remove about 200 kcal daily: drop the honey and a third of the almonds on training days. On rest days, halve meal 5\'s peanut butter and rice cakes.</dd>'+
     '<dt>Still drifting 2 weeks later</dt><dd>Repeat the same step. Never change protein.</dd>'+
-    '<dt>Missed rep or RPE 9.5+ in weeks 1 to 3</dt><dd>Lower that lift\'s max by 5% in the lifter panel. The remaining weeks recalculate.</dd>'+
+    '<dt>Missed rep or RPE 9.5+ in weeks 1 to 3</dt><dd>Ask Slade to lower that lift\'s max by 5% in lifters.json. The remaining weeks recalculate.</dd>'+
     '<dt>Top sets at RPE 7.5 or lower in weeks 5 to 6</dt><dd>Add 5 lb next week on squat or deadlift, 2.5 to 5 lb on bench. One bump per lift.</dd>'+
     '<dt>Two or more lifts slow down the same week</dt><dd>That is fatigue, not lost strength. Drop the light squat day, cut accessories by a third for a week, check sleep and calories.</dd>'+
     '<dt>Week 7 single grinds</dt><dd>Open 10 lb lighter in week 8 and plan the low end of the third-attempt range.</dd>'+
-    '<dt>After week 8</dt><dd>Take an easy week at 60 to 70%, enter your new maxes, run the block again.</dd></dl></div></div>';
+    '<dt>After week 8</dt><dd>Take an easy week at 60 to 70%, send Slade your new maxes, run the block again.</dd></dl></div></div>';
   document.getElementById("tab-guide").innerHTML=h;
 }
 
@@ -760,9 +740,8 @@ function renderAll(){renderWho();renderWeeks();renderDays();renderWorkout();rend
 document.addEventListener("click",function(e){
   var t=e.target.closest?e.target.closest("button"):null;if(!t)return;
   var v;
-  if((v=t.getAttribute("data-panel"))){state.panel=(v==="open")?true:!state.panel;state.err="";renderWho();if(state.panel)window.scrollTo(0,0);return}
-  if((v=t.getAttribute("data-who"))){saveState();who=v;store.set("sb8:who",who);state.week=lastFor(who).week;state.day=lastFor(who).day;state.err="";if(hasMaxes(P())){state.panel=false;firstRun=false}renderAll();return}
-  if(t.getAttribute("data-save")){saveProfile();return}
+  if((v=t.getAttribute("data-panel"))){state.panel=(v==="open")?true:!state.panel;renderWho();if(state.panel)window.scrollTo(0,0);return}
+  if((v=t.getAttribute("data-who"))){saveState();who=v;store.set("sb8:who",who);state.week=lastFor(who).week;state.day=lastFor(who).day;if(hasMaxes(P())){state.panel=false;firstRun=false}renderAll();return}
   if((v=t.getAttribute("data-tab"))){state.tab=v;saveState();renderTabs();window.scrollTo(0,0);return}
   if((v=t.getAttribute("data-week"))){state.week=+v;saveState();renderWeeks();renderDays();renderWorkout();return}
   if((v=t.getAttribute("data-day"))){state.day=v;saveState();renderDays();renderWorkout();return}
@@ -783,21 +762,18 @@ document.addEventListener("click",function(e){
 
 renderAll();
 
-/* ---------- shared numbers: lifters.json wins when its rev is higher than this phone's ---------- */
+/* ---------- shared numbers: lifters.json on GitHub is the only place numbers are edited ---------- */
 function num(v,lo,hi){return typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi}
 function validShared(x){
-  return !!x&&typeof x==="object"&&num(x.rev,0,1e9)&&typeof x.name==="string"&&x.name.trim().length>0&&
+  return !!x&&typeof x==="object"&&typeof x.name==="string"&&x.name.trim().length>0&&
     num(x.bw,80,450)&&num(x.bench,45,1e5)&&num(x.squat,45,1e5)&&num(x.dead,45,1e5);
 }
 function applyShared(data){
   var changed=false;
   LIFTER_IDS.forEach(function(k){
     var x=data&&data[k];if(!validShared(x))return;
-    var have=(profiles[k]&&typeof profiles[k].rev==="number")?profiles[k].rev:0;
-    if(x.rev>have){
-      profiles[k]={name:x.name.trim().slice(0,20),bw:Math.round(x.bw),bench:Math.round(x.bench),squat:Math.round(x.squat),dead:Math.round(x.dead),rev:x.rev};
-      changed=true;
-    }
+    var n={name:x.name.trim().slice(0,20),bw:Math.round(x.bw),bench:Math.round(x.bench),squat:Math.round(x.squat),dead:Math.round(x.dead)};
+    if(JSON.stringify(n)!==JSON.stringify(profiles[k])){profiles[k]=n;changed=true}
   });
   if(changed){store.set("sb8:profiles",profiles);renderAll()}
 }

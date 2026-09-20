@@ -12,17 +12,19 @@
 
 ## Update maxes or bodyweight for everyone
 
-Numbers shared by all phones live in `lifters.json`.
+Numbers cannot be changed on the phones. They all come from `lifters.json` in this repo, so every phone shows the same values. Ask Slade to change them.
 
 1. On GitHub, open `lifters.json` and tap the pencil icon to edit it.
-2. Change the lifter's `bw`, `bench`, `squat` or `dead`, and **raise that lifter's `rev` by 1**. Without a higher `rev`, phones keep the numbers they already have.
-3. Commit the change. The app checks the file on every open, so the new numbers show up the next time each phone loads it (open it once with a connection).
+2. Change the lifter's `bw`, `bench`, `squat` or `dead` and commit.
+3. The app reads the file every time it opens with a connection, so the new numbers show up on the next open of each phone.
 
-Numbers typed into the lifter panel on a phone stay on that phone. A later, higher `rev` in `lifters.json` replaces them.
+## If the app itself changes
+
+Every open with a connection downloads the newest version in the background. It shows on the following open, no reinstall needed.
 
 ## What stays on each phone
 
-Checkmarks, finished days, grocery ticks, the chosen lifter and the last week and day viewed are stored in the phone's browser only. They are not shared or backed up.
+Checkmarks, finished days, grocery ticks, the chosen lifter and the last week and day viewed are stored in the phone's browser only. They are not shared or backed up. Maxes and bodyweight are not stored per phone; they always come from `lifters.json`.
 
 ## If an update does not appear
 
@@ -31,4 +33,4 @@ The app keeps a cached copy so it can open offline, so a new version can take on
 - Chrome: Settings, Site settings, All sites, find `aekoth.github.io`, tap **Clear & reset**, then open the app again.
 - Or open the live URL in a normal Chrome tab and pull down to refresh, then reopen the installed app.
 
-Clearing site data also clears the checkmarks and lifter pick on that phone.
+Clearing site data also clears the checkmarks and lifter pick on that phone. Maxes come straight back from `lifters.json`.

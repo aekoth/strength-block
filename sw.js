@@ -1,5 +1,5 @@
 /* Strength Block service worker. Bump CACHE whenever index.html, the manifest or the icons change. */
-var CACHE = "sb8-v1";
+var CACHE = "sb8-v2";
 var PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./apple-touch-icon.png"];
 var BASE = new URL("./", self.location.href).pathname;
 var PRECACHE_PATHS = PRECACHE.map(function (u) { return new URL(u, self.location.href).pathname; });
