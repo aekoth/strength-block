@@ -510,7 +510,7 @@ function platesFor(w){var side=(w-45)/2,out=[];[45,25,10,5,2.5].forEach(function
 function perSide(w){if(w<45)return "lighter than the bar, use dumbbells or a light bar";var p=platesFor(w);return p.length?p.join(" + "):"empty bar"}
 function barSvg(w){
   if(w<45)return "";
-  var dims={45:[28,84,"--p45","#fff",12],25:[24,64,"--p25","#fff",11],10:[22,46,"--p10","#1B2126",11],5:[20,34,"--p5","#fff",11],2.5:[20,26,"--p2","#fff",9]};
+  var dims={45:[22,84,"--p45","#fff",10],25:[19,64,"--p25","#fff",9],10:[17,46,"--p10","#1B2126",9],5:[16,34,"--p5","#fff",9],2.5:[16,26,"--p2","#fff",8]};
   var x=74,h=92,mid=h/2,parts="";
   platesFor(w).forEach(function(p){var d=dims[p],cx=x+d[0]/2;
     parts+='<rect x="'+x+'" y="'+(mid-d[1]/2)+'" width="'+d[0]+'" height="'+d[1]+'" rx="3" fill="var('+d[2]+')" stroke="var(--line)" stroke-width="1"/>'+
