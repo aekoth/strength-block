@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:18px}
 .panel h2{font-family:var(--display);font-size:24px;font-weight:600;margin:0 0 4px}
 .panel p{margin:0 0 12px;font-size:14px;color:var(--muted)}
-.lifters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.lifters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px}
 .lifters button{border:2px solid var(--line);border-radius:8px;padding:10px;text-align:left;min-height:74px}
 .lifters button[aria-pressed="true"]{border-color:var(--accent)}
 .lifters .l-name{font-family:var(--display);font-size:22px;font-weight:600;line-height:1.1;display:block;overflow:hidden;text-overflow:ellipsis}
@@ -229,9 +229,10 @@ var store={
 /* ---------- lifters ---------- */
 var DEFAULTS={
   a:{name:"Dakota",bw:206,bench:315,squat:405,dead:445},
-  b:{name:"Slade",bw:172,bench:245,squat:295,dead:365}
+  b:{name:"Slade",bw:172,bench:245,squat:295,dead:365},
+  c:{name:"Adam",bw:260,bench:175,squat:275,dead:375}
 };
-var LIFTER_IDS=["a","b"];
+var LIFTER_IDS=["a","b","c"];
 var profiles=store.get("sb8:profiles",null)||JSON.parse(JSON.stringify(DEFAULTS));
 LIFTER_IDS.forEach(function(k){if(!profiles[k])profiles[k]=JSON.parse(JSON.stringify(DEFAULTS[k]))});
 /* one-time upgrade for phones that saved the old placeholder lifters: keep any numbers already typed in */
