@@ -123,7 +123,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .big .unit{font-size:22px;font-weight:600;margin-left:3px}
 .pct{font-size:13px;color:var(--muted);margin:0 0 8px}
 .bar-svg{display:block;width:100%;max-width:330px;height:auto;margin:4px 0 2px}
-.bar-svg text{font-family:var(--display);font-weight:600;pointer-events:none}
+.bar-svg text{font-family:var(--display);font-weight:500;pointer-events:none}
 .row-bar{padding:0 12px 10px}
 .row-bar .bar-svg{margin:0 0 4px}
 .row-bar .perside{margin:0}
@@ -510,11 +510,11 @@ function platesFor(w){var side=(w-45)/2,out=[];[45,25,10,5,2.5].forEach(function
 function perSide(w){if(w<45)return "lighter than the bar, use dumbbells or a light bar";var p=platesFor(w);return p.length?p.join(" + "):"empty bar"}
 function barSvg(w){
   if(w<45)return "";
-  var dims={45:[26,84,"--p45","#fff",13],25:[22,64,"--p25","#fff",12],10:[20,46,"--p10","#1B2126",12],5:[18,34,"--p5","#fff",12],2.5:[16,26,"--p2","#fff",10]};
+  var dims={45:[28,84,"--p45","#fff",12],25:[24,64,"--p25","#fff",11],10:[22,46,"--p10","#1B2126",11],5:[20,34,"--p5","#fff",11],2.5:[20,26,"--p2","#fff",9]};
   var x=74,h=92,mid=h/2,parts="";
   platesFor(w).forEach(function(p){var d=dims[p],cx=x+d[0]/2;
     parts+='<rect x="'+x+'" y="'+(mid-d[1]/2)+'" width="'+d[0]+'" height="'+d[1]+'" rx="3" fill="var('+d[2]+')" stroke="var(--line)" stroke-width="1"/>'+
-      '<text x="'+cx+'" y="'+mid+'" transform="rotate(-90 '+cx+' '+mid+')" text-anchor="middle" dominant-baseline="central" font-size="'+d[4]+'" fill="'+d[3]+'">'+p+'</text>';
+      '<text x="'+cx+'" y="'+mid+'" text-anchor="middle" dominant-baseline="central" font-size="'+d[4]+'" fill="'+d[3]+'" fill-opacity="'+(p===10?'.6':'.72')+'">'+p+'</text>';
     x+=d[0]+2});
   var end=Math.min(326,Math.max(x+26,200));
   return '<svg class="bar-svg" viewBox="0 0 330 '+h+'" role="img" aria-label="Plates per side: '+perSide(w)+'">'+
