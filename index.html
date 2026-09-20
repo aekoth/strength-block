@@ -16,6 +16,7 @@
   --accent:#1F5FBF; --accent-ink:#FFFFFF;
   --flag-bg:#FFF1C2; --flag-ink:#5A4300; --done:#2E8B57;
   --p45:#2460C4; --p25:#2E8B57; --p10:#F4F6F5; --p5:#C0392B; --p2:#8C979D; --steel:#9AA3A8;
+  --s1:#2A78D6; --s2:#EB6834; --s3:#1BAF7A;
   --display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
   --body:"Barlow","Roboto","Segoe UI",system-ui,sans-serif;
   box-sizing:border-box;
@@ -28,6 +29,7 @@
     --accent:#5B95F0; --accent-ink:#0D1216;
     --flag-bg:#3A3110; --flag-ink:#F3D98A; --done:#57B884;
     --p45:#3B78DC; --p25:#3FA06B; --p10:#DDE2E0; --p5:#D4503F; --p2:#77838A; --steel:#6C767C;
+    --s1:#3987E5; --s2:#D95926; --s3:#199E70;
   }
 }
 :root[data-theme="dark"]{
@@ -35,6 +37,7 @@
   --accent:#5B95F0; --accent-ink:#0D1216;
   --flag-bg:#3A3110; --flag-ink:#F3D98A; --done:#57B884;
   --p45:#3B78DC; --p25:#3FA06B; --p10:#DDE2E0; --p5:#D4503F; --p2:#77838A; --steel:#6C767C;
+  --s1:#3987E5; --s2:#D95926; --s3:#199E70;
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
@@ -178,9 +181,25 @@ th{font-weight:600;font-size:13px;color:var(--muted)}
 .amt{font-size:14px;color:var(--muted);text-align:right;max-width:150px}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
-.tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabbar button{height:58px;font-family:var(--display);font-weight:600;font-size:19px;color:var(--muted);border-top:3px solid transparent}
 .tabbar button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
+
+/* data */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.chart h3{margin:0 0 2px;font-size:16px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.chart h3 span{font-weight:400;color:var(--muted);font-size:14px}
+.bar-row{display:grid;grid-template-columns:76px 1fr 60px;gap:8px;align-items:center;min-height:30px;margin-top:4px}
+.bar-row .b-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .b-name small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.bar-row .b-track{height:14px;background:var(--bg);border-radius:0 4px 4px 0}
+.bar-row .b-fill{height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.bar-row .b-val{font-family:var(--display);font-weight:600;font-size:20px;text-align:right;white-space:nowrap}
+.bar-row .s1{background:var(--s1)}.bar-row .s2{background:var(--s2)}.bar-row .s3{background:var(--s3)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .s1::before{background:var(--s1)}.legend .s2::before{background:var(--s2)}.legend .s3::before{background:var(--s3)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
 </style>
@@ -206,6 +225,7 @@ th{font-weight:600;font-size:13px;color:var(--muted)}
   </section>
   <section id="tab-meals" hidden></section>
   <section id="tab-guide" hidden></section>
+  <section id="tab-data" hidden></section>
 </div>
 
 <nav class="tabbar" aria-label="Sections">
@@ -213,6 +233,7 @@ th{font-weight:600;font-size:13px;color:var(--muted)}
     <button data-tab="workout">Workout</button>
     <button data-tab="meals">Meals</button>
     <button data-tab="guide">Guide</button>
+    <button data-tab="data">Data</button>
   </div>
 </nav>
 
@@ -694,13 +715,41 @@ function renderGuide(){
   document.getElementById("tab-guide").innerHTML=h;
 }
 
+/* ---------- data: strength relative to bodyweight ---------- */
+function ratio(p,k){return k==="t"?(p.bench+p.squat+p.dead)/p.bw:(k==="b"?p.bench:k==="s"?p.squat:p.dead)/p.bw}
+function renderData(){
+  var ids=LIFTER_IDS.filter(function(id){return hasMaxes(profiles[id])&&profiles[id].bw>0}),h="";
+  h+='<div class="block"><h2>Strength to bodyweight</h2><p class="note">Each max divided by bodyweight, so lifters of different sizes can be compared. Numbers come from the lifter panel and lifters.json.</p>';
+  if(!ids.length){h+='<div class="card skip"><h2>No numbers yet</h2><p>Enter maxes in the lifter panel to see the charts.</p></div></div>';document.getElementById("tab-data").innerHTML=h;return}
+  h+='<p class="legend">';
+  ids.forEach(function(id){h+='<span class="s'+(LIFTER_IDS.indexOf(id)+1)+'">'+esc(profiles[id].name)+'</span>'});
+  h+='</p>';
+  [["Bench","b","bench"],["Squat","s","squat"],["Deadlift","d","dead"],["Total","t",null]].forEach(function(L){
+    var top=0;ids.forEach(function(id){top=Math.max(top,ratio(profiles[id],L[1]))});
+    h+='<div class="chart"><h3>'+L[0]+'<span>× bodyweight</span></h3>';
+    ids.forEach(function(id){
+      var p=profiles[id],r=ratio(p,L[1]),lb=L[2]?p[L[2]]:p.bench+p.squat+p.dead,w=top>0?Math.max(2,Math.round(r/top*1000)/10):0;
+      h+='<div class="bar-row" title="'+esc(p.name)+': '+lb+' lb ÷ '+p.bw+' lb = '+r.toFixed(2)+'×"><span class="b-name">'+esc(p.name)+'<small>'+lb+' lb</small></span>'+
+         '<span class="b-track" aria-hidden="true"><span class="b-fill s'+(LIFTER_IDS.indexOf(id)+1)+'" style="width:'+w+'%"></span></span>'+
+         '<span class="b-val">'+r.toFixed(2)+'×</span></div>';
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+  h+='<div class="block"><h2>All numbers</h2><div class="tbl-wrap"><table><thead><tr><th>Lifter</th><th class="num">BW</th><th class="num">Bench</th><th class="num">Squat</th><th class="num">Dead</th><th class="num">Total</th><th class="num">Total ÷ BW</th></tr></thead><tbody>';
+  ids.forEach(function(id){var p=profiles[id];
+    h+='<tr><td>'+esc(p.name)+'</td><td class="num">'+p.bw+'</td><td class="num">'+p.bench+'</td><td class="num">'+p.squat+'</td><td class="num">'+p.dead+'</td><td class="num">'+(p.bench+p.squat+p.dead)+'</td><td class="num">'+ratio(p,"t").toFixed(2)+'×</td></tr>'});
+  h+='</tbody></table></div><p class="note" style="margin-top:8px">All weights in lb.</p></div>';
+  document.getElementById("tab-data").innerHTML=h;
+}
+
 /* ---------- shell ---------- */
 function renderTabs(){
-  ["workout","meals","guide"].forEach(function(t){document.getElementById("tab-"+t).hidden=(state.tab!==t)});
+  ["workout","meals","guide","data"].forEach(function(t){document.getElementById("tab-"+t).hidden=(state.tab!==t)});
   Array.prototype.forEach.call(document.querySelectorAll(".tabbar button"),function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-tab")===state.tab))});
-  document.getElementById("title").textContent=state.tab==="workout"?"Strength block":state.tab==="meals"?"Meals":"Guide";
+  document.getElementById("title").textContent=state.tab==="workout"?"Strength block":state.tab==="meals"?"Meals":state.tab==="guide"?"Guide":"Data";
 }
-function renderAll(){renderWho();renderWeeks();renderDays();renderWorkout();renderMeals();renderGuide();renderTabs()}
+function renderAll(){renderWho();renderWeeks();renderDays();renderWorkout();renderMeals();renderGuide();renderData();renderTabs()}
 
 document.addEventListener("click",function(e){
   var t=e.target.closest?e.target.closest("button"):null;if(!t)return;
