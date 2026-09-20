@@ -1,0 +1,4 @@
+{
+  "a": { "rev": 1, "name": "Dakota", "bw": 206, "bench": 315, "squat": 405, "dead": 445 },
+  "b": { "rev": 1, "name": "Slade",  "bw": 172, "bench": 245, "squat": 295, "dead": 365 }
+}

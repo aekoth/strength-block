@@ -231,18 +231,19 @@ var DEFAULTS={
   a:{name:"Dakota",bw:206,bench:315,squat:405,dead:445},
   b:{name:"Slade",bw:172,bench:245,squat:295,dead:365}
 };
+var LIFTER_IDS=["a","b"];
 var profiles=store.get("sb8:profiles",null)||JSON.parse(JSON.stringify(DEFAULTS));
-["a","b"].forEach(function(k){if(!profiles[k])profiles[k]=JSON.parse(JSON.stringify(DEFAULTS[k]))});
+LIFTER_IDS.forEach(function(k){if(!profiles[k])profiles[k]=JSON.parse(JSON.stringify(DEFAULTS[k]))});
 /* one-time upgrade for phones that saved the old placeholder lifters: keep any numbers already typed in */
 if(store.get("sb8:pv",0)<2){
   if(profiles.a.name==="Me")profiles.a.name=DEFAULTS.a.name;
   if(profiles.b.name==="Friend")profiles.b.name=DEFAULTS.b.name;
-  ["a","b"].forEach(function(k){["bw","bench","squat","dead"].forEach(function(f){if(!(profiles[k][f]>0))profiles[k][f]=DEFAULTS[k][f]})});
+  LIFTER_IDS.forEach(function(k){["bw","bench","squat","dead"].forEach(function(f){if(!(profiles[k][f]>0))profiles[k][f]=DEFAULTS[k][f]})});
   store.set("sb8:profiles",profiles);store.set("sb8:pv",2);
 }
 var who=store.get("sb8:who",null);
 var firstRun=!who;
-if(who!=="a"&&who!=="b")who="a";
+if(LIFTER_IDS.indexOf(who)<0)who=LIFTER_IDS[0];
 function P(){return profiles[who]}
 function hasMaxes(p){return p.bench>0&&p.squat>0&&p.dead>0}
 function maxOf(l){var p=P();return l==="b"?p.bench:l==="s"?p.squat:p.dead}
@@ -542,7 +543,7 @@ function renderWho(){
   el.hidden=!state.panel;
   if(!state.panel)return;
   var h='<h2>'+(firstRun?"Who is lifting on this phone?":"Lifter")+'</h2><p>This phone remembers your pick, so it opens to your numbers next time. Tap the other name any time to see their plan.</p><div class="lifters" role="group" aria-label="Lifter">';
-  ["a","b"].forEach(function(id){var q=profiles[id];
+  LIFTER_IDS.forEach(function(id){var q=profiles[id];
     h+='<button data-who="'+id+'" aria-pressed="'+(who===id)+'"><span class="l-name">'+esc(q.name)+'</span><span class="l-sub">'+q.bw+' lb bodyweight</span><span class="l-sub">'+(hasMaxes(q)?q.bench+" / "+q.squat+" / "+q.dead:"Maxes not entered")+'</span></button>'});
   h+='</div><div class="fields">'+
     '<label class="wide">Name<input id="f-name" type="text" maxlength="20" value="'+esc(p.name)+'"></label>'+
@@ -552,7 +553,8 @@ function renderWho(){
     '<label>Deadlift max, lb<input id="f-dead" type="number" inputmode="decimal" value="'+(p.dead||"")+'"></label></div>'+
     (state.err?'<p class="err" role="alert">'+esc(state.err)+'</p>':'')+
     '<button class="solid-btn" data-save="1">Save '+esc(p.name)+'\'s numbers</button>'+
-    '<p style="margin:10px 0 0">Every weight, plate breakdown and meal portion is worked out from these. Numbers are saved on this phone only, so each phone needs them entered once.</p>';
+    '<p style="margin:10px 0 0">Every weight, plate breakdown and meal portion is worked out from these. Numbers are saved on this phone only, so each phone needs them entered once.</p>'+
+    '<p style="margin:6px 0 0">To change numbers for both phones, edit lifters.json on GitHub and raise rev by 1.</p>';
   el.innerHTML=h;
 }
 function saveProfile(){
@@ -561,7 +563,7 @@ function saveProfile(){
   var bw=v("f-bw"),b=v("f-bench"),s=v("f-squat"),d=v("f-dead");
   if(!(bw>=80&&bw<=450)){state.err="Enter a bodyweight between 80 and 450 lb.";renderWho();return}
   if(!(b>=45&&s>=45&&d>=45)){state.err="Enter all three maxes in lb. Each needs to be at least 45.";renderWho();return}
-  profiles[who]={name:name,bw:Math.round(bw),bench:Math.round(b),squat:Math.round(s),dead:Math.round(d)};
+  profiles[who]={name:name,bw:Math.round(bw),bench:Math.round(b),squat:Math.round(s),dead:Math.round(d),rev:P().rev||0};
   store.set("sb8:profiles",profiles);store.set("sb8:who",who);
   state.err="";state.panel=false;firstRun=false;renderAll();
 }
@@ -724,6 +726,31 @@ document.addEventListener("click",function(e){
 });
 
 renderAll();
+
+/* ---------- shared numbers: lifters.json wins when its rev is higher than this phone's ---------- */
+function num(v,lo,hi){return typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi}
+function validShared(x){
+  return !!x&&typeof x==="object"&&num(x.rev,0,1e9)&&typeof x.name==="string"&&x.name.trim().length>0&&
+    num(x.bw,80,450)&&num(x.bench,45,1e5)&&num(x.squat,45,1e5)&&num(x.dead,45,1e5);
+}
+function applyShared(data){
+  var changed=false;
+  LIFTER_IDS.forEach(function(k){
+    var x=data&&data[k];if(!validShared(x))return;
+    var have=(profiles[k]&&typeof profiles[k].rev==="number")?profiles[k].rev:0;
+    if(x.rev>have){
+      profiles[k]={name:x.name.trim().slice(0,20),bw:Math.round(x.bw),bench:Math.round(x.bench),squat:Math.round(x.squat),dead:Math.round(x.dead),rev:x.rev};
+      changed=true;
+    }
+  });
+  if(changed){store.set("sb8:profiles",profiles);renderAll()}
+}
+if(window.fetch){
+  fetch("./lifters.json",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(d){if(d)applyShared(d)})
+    .catch(function(){});
+}
 })();
 </script>
 </body>
