@@ -123,6 +123,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .big .unit{font-size:22px;font-weight:600;margin-left:3px}
 .pct{font-size:13px;color:var(--muted);margin:0 0 8px}
 .bar-svg{display:block;width:100%;max-width:330px;height:auto;margin:4px 0 2px}
+.bar-svg text{font-family:var(--display);font-weight:600;pointer-events:none}
+.row-bar{padding:0 12px 10px}
+.row-bar .bar-svg{margin:0 0 4px}
+.row-bar .perside{margin:0}
 .perside{font-size:14px;margin:0 0 10px}
 .perside span{color:var(--muted)}
 .sets{display:flex;flex-wrap:wrap;gap:8px}
@@ -327,7 +331,7 @@ var LIGHT={
     prep:"Optional, 40 minutes. Use the heavy squat warm-up. Skip it if hips, knees or lower back are still sore from deadlifts.",
     skip:{4:"Deload week drops the light squat day.",7:"Too close to the squat test.",8:"No light squat in test week."}}
 };
-function a(n,s,r,l,grp){return {n:n,s:s,r:r,l:l,grp:grp}}
+function a(n,s,r,l,grp,bar){return {n:n,s:s,r:r,l:l,grp:grp,bar:!!bar}}
 var ACC={
   squat:[a("Bulgarian split squat",3,"8 per leg","{s12} lb dumbbells. Add 5 lb when all reps are clean.","legs"),
          a("Lying or seated leg curl",3,"12","RPE 8","legs"),
@@ -340,12 +344,12 @@ var ACC={
          a("Face pull",3,"15","Light, 1-sec squeeze","upperback"),
          a("Hanging leg raise",3,"10","Controlled, no swing","core"),
          a("Single-arm dumbbell bench hold",2,"20 sec per side","{b16} lb, other hand free, ribs down","core")],
-  dead:[a("Pendlay row",4,"6","{b65}. Add 5 lb when all reps touch the chest.","upperback"),
+  dead:[a("Pendlay row",4,"6","{b65}. Add 5 lb when all reps touch the chest.","upperback",true),
         a("Weighted pull-up",4,"6","Bodyweight + {b8} lb, or bodyweight at RPE 8","upperback"),
-        a("Barbell hip thrust",3,"8","{d62}, 1-sec squeeze at lockout","glutes"),
+        a("Barbell hip thrust",3,"8","{d62}, 1-sec squeeze at lockout","glutes",true),
         a("Suitcase carry",3,"40 yd per side","{d18} lb dumbbell, no lean","core"),
         a("Side plank",3,"30 sec per side","Bodyweight","core")],
-  lbench:[a("Standing overhead press",3,"6","{b43}, RPE 7","shoulders"),
+  lbench:[a("Standing overhead press",3,"6","{b43}, RPE 7","shoulders",true),
           a("Lat pulldown or bodyweight pull-up",4,"10","RPE 8","upperback"),
           a("Dumbbell lateral raise",3,"15","{b6} lb","shoulders"),
           a("Rear-delt fly",3,"15","{b5} lb","upperback"),
@@ -365,7 +369,8 @@ function accessoriesFor(day,week){
     else if(week===4){ s=Math.min(s,2); }
     else if(week===6){ if(x.grp==="lowback"||x.grp==="glutes") return; s=Math.min(s,2); }
     else if(week===7){ if(x.grp!=="upperback"&&x.grp!=="triceps") return; s=Math.min(s,2); }
-    out.push({i:i,n:x.n,s:s,r:x.r,l:fill(x.l)});
+    var m=x.bar?/\{([bsd])([\d.]+)\}/.exec(x.l):null;
+    out.push({i:i,n:x.n,s:s,r:x.r,l:fill(x.l),bar:m?r5(maxOf(m[1])*parseFloat(m[2])/100):0});
   });
   return out;
 }
@@ -505,9 +510,12 @@ function platesFor(w){var side=(w-45)/2,out=[];[45,25,10,5,2.5].forEach(function
 function perSide(w){if(w<45)return "lighter than the bar, use dumbbells or a light bar";var p=platesFor(w);return p.length?p.join(" + "):"empty bar"}
 function barSvg(w){
   if(w<45)return "";
-  var dims={45:[17,84,"--p45"],25:[14,64,"--p25"],10:[11,46,"--p10"],5:[9,34,"--p5"],2.5:[7,26,"--p2"]};
+  var dims={45:[26,84,"--p45","#fff",13],25:[22,64,"--p25","#fff",12],10:[20,46,"--p10","#1B2126",12],5:[18,34,"--p5","#fff",12],2.5:[16,26,"--p2","#fff",10]};
   var x=74,h=92,mid=h/2,parts="";
-  platesFor(w).forEach(function(p){var d=dims[p];parts+='<rect x="'+x+'" y="'+(mid-d[1]/2)+'" width="'+d[0]+'" height="'+d[1]+'" rx="3" fill="var('+d[2]+')" stroke="var(--line)" stroke-width="1"/>';x+=d[0]+2});
+  platesFor(w).forEach(function(p){var d=dims[p],cx=x+d[0]/2;
+    parts+='<rect x="'+x+'" y="'+(mid-d[1]/2)+'" width="'+d[0]+'" height="'+d[1]+'" rx="3" fill="var('+d[2]+')" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+cx+'" y="'+mid+'" transform="rotate(-90 '+cx+' '+mid+')" text-anchor="middle" dominant-baseline="central" font-size="'+d[4]+'" fill="'+d[3]+'">'+p+'</text>';
+    x+=d[0]+2});
   var end=Math.min(326,Math.max(x+26,200));
   return '<svg class="bar-svg" viewBox="0 0 330 '+h+'" role="img" aria-label="Plates per side: '+perSide(w)+'">'+
     '<rect x="0" y="'+(mid-4)+'" width="62" height="8" fill="var(--steel)"/>'+
@@ -549,7 +557,8 @@ function rowsHtml(list){
   if(!list.length) return "";
   var h='<ul class="rows">';
   list.forEach(function(x){var id="a"+x.i;
-    h+='<li><button class="row" data-done="'+id+'" aria-pressed="'+isDone(id)+'"><span class="box" aria-hidden="true">✓</span><span><span class="r-name">'+esc(x.n)+'</span><span class="r-load">'+esc(x.l)+'</span></span><span class="r-scheme">'+x.s+' × '+esc(x.r)+'</span></button></li>'});
+    h+='<li><button class="row" data-done="'+id+'" aria-pressed="'+isDone(id)+'"><span class="box" aria-hidden="true">✓</span><span><span class="r-name">'+esc(x.n)+'</span><span class="r-load">'+esc(x.l)+'</span></span><span class="r-scheme">'+x.s+' × '+esc(x.r)+'</span></button>'+
+       (x.bar>=45?'<div class="row-bar">'+barSvg(x.bar)+'<p class="perside"><span>Per side:</span> '+perSide(x.bar)+'</p></div>':'')+'</li>'});
   return h+'</ul>';
 }
 function cuesHtml(lift){
@@ -620,7 +629,7 @@ function renderWorkout(){
       h+='<div class="block"><h2>Attempts <small>5 to 7 min between</small></h2><div class="lift-card"><p class="lift-name">'+esc(M.name)+'</p><p class="lift-sub">Current max '+mx+' lb</p>';
       att.forEach(function(t,i){
         var id="t-"+i,ws=t[1][0]===t[1][1]?[t[1][0]]:t[1];
-        h+='<div class="attempt"><div class="a-main"><p class="a-name">'+t[0]+'</p><p class="a-load">'+ws.join(" to ")+' lb</p><p class="a-side">Per side: '+ws.map(perSide).join(", up to ")+'</p></div><div class="sets"><button data-done="'+id+'" aria-pressed="'+isDone(id)+'" aria-label="'+t[0]+' done">✓</button></div></div>';
+        h+='<div class="attempt"><div class="a-main"><p class="a-name">'+t[0]+'</p><p class="a-load">'+ws.join(" to ")+' lb</p><p class="a-side">Per side: '+ws.map(perSide).join(", up to ")+'</p>'+ws.map(barSvg).join("")+'</div><div class="sets"><button data-done="'+id+'" aria-pressed="'+isDone(id)+'" aria-label="'+t[0]+' done">✓</button></div></div>';
       });
       h+='</div><p class="note">Take the third only if the second was RPE 9.5 or lower. If the second flies, 5 lb past the top of the range is fair. Do not chase a long-term goal off a slow second.</p></div>';
       h+='<div class="block"><h2>After</h2><ul class="rows"><li><button class="row" data-done="core" aria-pressed="'+isDone("core")+'"><span class="box" aria-hidden="true">✓</span><span><span class="r-name">Core of your choice</span><span class="r-load">Easy, nothing to failure</span></span><span class="r-scheme">2 light sets</span></button></li></ul></div>';
@@ -633,7 +642,7 @@ function renderWorkout(){
       h+='<div class="block"><h2>Main lift <small>rest 3 to 5 min</small></h2><div class="lift-card"><p class="lift-name">'+esc(M.name)+'</p>';
       groups.forEach(function(x,i){h+=groupHtml("m"+i,x,M.k,M.label,true)});
       h+='</div></div>';
-      h+='<div class="block"><h2>Secondary lift <small>rest 2 to 3 min</small></h2><div class="lift-card second"><p class="lift-name">'+esc(S.name)+'</p>'+groupHtml("s0",S.wk[w-1],S.k,S.label,false)+'</div></div>';
+      h+='<div class="block"><h2>Secondary lift <small>rest 2 to 3 min</small></h2><div class="lift-card second"><p class="lift-name">'+esc(S.name)+'</p>'+groupHtml("s0",S.wk[w-1],S.k,S.label,true)+'</div></div>';
       h+='<div class="block"><h2>Accessories and core <small>rest 60 to 90 sec</small></h2><p class="note">Loads are starting points. Stop 1 to 2 reps short of failure.</p>'+rowsHtml(accessoriesFor(d,w))+'</div>';
       h+='<div class="block">'+cuesHtml(d)+'</div>';
     }
