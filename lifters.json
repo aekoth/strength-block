@@ -1,5 +1,5 @@
 {
   "a": { "name": "Dakota", "bw": 206, "bench": 335, "squat": 405, "dead": 465 },
   "b": { "name": "Slade",  "bw": 172, "bench": 255, "squat": 295, "dead": 375 },
-  "c": { "name": "Adam",   "bw": 260, "bench": 185, "squat": 275, "dead": 385 }
+  "c": { "name": "Adam",   "bw": 260, "bench": 185, "squat": 325, "dead": 385 }
 }
